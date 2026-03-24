@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reface DX Control Panel</title>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #1a1a1a;
+      --surface2: #242424;
+      --border: #333;
+      --accent: #e06020;
+      --accent2: #40a0ff;
+      --text: #ccc;
+      --text-dim: #666;
+      --text-bright: #eee;
+      --op1: #e06020;
+      --op2: #40a0ff;
+      --op3: #50c878;
+      --op4: #c050d0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-bright);
+      margin-bottom: 4px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .subtitle {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-bottom: 16px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-left { display: flex; flex-direction: column; }
+    .midi-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .midi-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #444;
+      transition: background 0.3s;
+    }
+    .midi-dot.connected { background: #50c878; }
+    .midi-dot.error { background: #e04040; }
+    select {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 11px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .panel-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+    .ops-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .op-panel {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px;
+      border-top: 3px solid var(--border);
+    }
+    .op-panel[data-op="1"] { border-top-color: var(--op1); }
+    .op-panel[data-op="2"] { border-top-color: var(--op2); }
+    .op-panel[data-op="3"] { border-top-color: var(--op3); }
+    .op-panel[data-op="4"] { border-top-color: var(--op4); }
+    .op-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .op-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    .op-panel[data-op="1"] .op-label { color: var(--op1); }
+    .op-panel[data-op="2"] .op-label { color: var(--op2); }
+    .op-panel[data-op="3"] .op-label { color: var(--op3); }
+    .op-panel[data-op="4"] .op-label { color: var(--op4); }
+    .op-enable {
+      width: 14px; height: 14px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      gap: 6px;
+    }
+    .control-label {
+      font-size: 10px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      min-width: 32px;
+    }
+    .control-value {
+      font-size: 10px;
+      color: var(--text);
+      min-width: 24px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 4px;
+      background: #333;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+    }
+    .section-divider {
+      border-top: 1px solid #2a2a2a;
+      margin: 6px 0;
+    }
+    .eg-section .control-label { color: #888; }
+    .algo-grid {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .algo-btn {
+      width: 36px; height: 28px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .algo-btn:hover { border-color: var(--accent); }
+    .algo-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .bottom-panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+    .pitch-eg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 12px;
+    }
+    .fb-type-btns {
+      display: flex;
+      gap: 2px;
+    }
+    .fb-type-btn {
+      flex: 1;
+      height: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--text-dim);
+      font-family: inherit;
+      font-size: 9px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .fb-type-btn:hover { border-color: var(--accent); }
+    .fb-type-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .freq-mode-btns {
+      display: flex;
+      gap: 2px;
+    }
+    .freq-mode-btn {
+      flex: 1;
+      height: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--text-dim);
+      font-family: inherit;
+      font-size: 9px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .freq-mode-btn:hover { border-color: var(--accent); }
+    .freq-mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .lfo-wave-btns {
+      display: flex;
+      gap: 2px;
+      margin-bottom: 6px;
+    }
+    .lfo-wave-btn {
+      flex: 1;
+      height: 24px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--text-dim);
+      font-family: inherit;
+      font-size: 9px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .lfo-wave-btn:hover { border-color: var(--accent2); }
+    .lfo-wave-btn.active {
+      background: var(--accent2);
+      color: #fff;
+      border-color: var(--accent2);
+    }
+    .eg-canvas-wrap {
+      height: 100px;
+      margin: 6px 0;
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 3px;
+      overflow: hidden;
+      cursor: default;
+      touch-action: none;
+    }
+    .eg-canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .sync-btn {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 11px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sync-btn:hover { border-color: var(--accent); color: var(--text-bright); }
+    .sync-btn:active { background: var(--accent); color: #fff; }
+    .midi-dot.receiving {
+      background: #50c878;
+      box-shadow: 0 0 6px #50c878;
+    }
+    @media (max-width: 900px) {
+      .ops-grid { grid-template-columns: repeat(2, 1fr); }
+      .bottom-panels { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Reface DX</h1>
+    <div class="subtitle">Control Panel</div>
+  </div>
+  <div class="midi-status">
+    <div class="midi-dot" id="midiDot"></div>
+    <span id="midiLabel">No MIDI</span>
+    <select id="midiOutput"><option value="">Output...</option></select>
+    <select id="midiInput"><option value="">Input...</option></select>
+    <select id="midiChannel">
+      <option value="0">Ch 1</option><option value="1">Ch 2</option>
+      <option value="2">Ch 3</option><option value="3">Ch 4</option>
+      <option value="4">Ch 5</option><option value="5">Ch 6</option>
+      <option value="6">Ch 7</option><option value="7">Ch 8</option>
+      <option value="8">Ch 9</option><option value="9">Ch 10</option>
+      <option value="10">Ch 11</option><option value="11">Ch 12</option>
+      <option value="12">Ch 13</option><option value="13">Ch 14</option>
+      <option value="14">Ch 15</option><option value="15">Ch 16</option>
+    </select>
+    <button id="syncBtn" class="sync-btn">Sync</button>
+  </div>
+</div>
+
+<!-- Algorithm -->
+<div class="panel">
+  <div class="panel-title">Algorithm</div>
+  <div class="algo-grid" id="algoGrid"></div>
+</div>
+
+<!-- Operators -->
+<div class="panel">
+  <div class="panel-title">Operators</div>
+  <div class="ops-grid" id="opsGrid"></div>
+</div>
+
+<!-- Bottom row: Pitch EG, LFO, Global -->
+<div class="bottom-panels">
+  <div class="panel">
+    <div class="panel-title">Pitch EG</div>
+    <div class="eg-canvas-wrap"><canvas id="pitchEgCanvas"></canvas></div>
+    <div class="pitch-eg-grid" id="pitchEgControls"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">LFO</div>
+    <div class="lfo-wave-btns" id="lfoWaveBtns"></div>
+    <div id="lfoControls"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Global</div>
+    <div id="globalControls"></div>
+  </div>
+</div>
+
+<script>
+// ── MIDI Engine ──
+let midiOut = null;
+let midiIn = null;
+let midiAccess = null;
+let channel = 0;
+let rxSuppressed = false; // suppress rx feedback when sending
+
+const SYSEX_HEADER = [0xF0, 0x43, 0x10, 0x7F, 0x1C, 0x05];
+const SYSEX_END = 0xF7;
+
+const ADDR = {
+  COMMON: [0x30, 0x00],
+  OP: (i) => [0x31, i],
+};
+
+const COMMON = {
+  TRANSPOSE: 0x0C, PART_MODE: 0x0D, PORTAMENTO: 0x0E, PB_RANGE: 0x0F,
+  ALGORITHM: 0x10, LFO_WAVE: 0x11, LFO_SPEED: 0x12, LFO_DELAY: 0x13,
+  LFO_PMD: 0x14,
+  PITCH_EG_R1: 0x15, PITCH_EG_R2: 0x16, PITCH_EG_R3: 0x17, PITCH_EG_R4: 0x18,
+  PITCH_EG_L1: 0x19, PITCH_EG_L2: 0x1A, PITCH_EG_L3: 0x1B, PITCH_EG_L4: 0x1C,
+};
+
+const OP_PARAM = {
+  ENABLE: 0x00,
+  EG_R1: 0x01, EG_R2: 0x02, EG_R3: 0x03, EG_R4: 0x04,
+  EG_L1: 0x05, EG_L2: 0x06, EG_L3: 0x07, EG_L4: 0x08,
+  KSC_BP: 0x09, KSC_L_DEPTH: 0x0A, KSC_R_DEPTH: 0x0B,
+  KSC_L_CURVE: 0x0C, KSC_R_CURVE: 0x0D,
+  AMP_MOD_SENS: 0x0E, KEY_VEL_SENS: 0x0F, OUTPUT_LEVEL: 0x10,
+  LFO_PITCH_MOD: 0x11, LFO_AMP_MOD: 0x12,
+  FEEDBACK_LEVEL: 0x13, FEEDBACK_TYPE: 0x14,
+  FREQ_MODE: 0x15, FREQ_COARSE: 0x16, FREQ_FINE: 0x17, DETUNE: 0x18,
+};
+
+const OP_CC = {
+  OUTPUT_LEVEL: [85, 102, 108, 114],
+  FEEDBACK_LEVEL: [86, 103, 109, 115],
+  FEEDBACK_TYPE: [87, 104, 110, 116],
+  FREQ_MODE: [88, 105, 111, 117],
+  FREQ_COARSE: [89, 106, 112, 118],
+  FREQ_FINE: [90, 107, 113, 119],
+};
+
+// ── Reverse CC lookup: cc# → { op, param } ──
+const CC_REVERSE = {};
+CC_REVERSE[80] = { type: 'algorithm' };
+for (const [param, ccs] of Object.entries(OP_CC)) {
+  ccs.forEach((cc, opIdx) => {
+    CC_REVERSE[cc] = { type: 'op', op: opIdx, param };
+  });
+}
+
+// ── Reverse SysEx lookup: "addrHi.addrMid.addrLo" → handler key ──
+// Built dynamically from COMMON and OP_PARAM defs
+
+function sysexKey(hi, mid, lo) { return `${hi}.${mid}.${lo}`; }
+
+const SYSEX_COMMON_REVERSE = {};
+for (const [name, offset] of Object.entries(COMMON)) {
+  SYSEX_COMMON_REVERSE[sysexKey(0x30, 0x00, offset)] = name;
+}
+
+// ── UI Registry: key → { update(value), redrawEg?() } ──
+const ui = {};
+
+function registerSlider(key, sliderEl, valueEl) {
+  if (!ui[key]) ui[key] = {};
+  ui[key].slider = sliderEl;
+  ui[key].valueEl = valueEl;
+  ui[key].updateSlider = (v) => {
+    sliderEl.value = v;
+    valueEl.textContent = v;
+  };
+}
+function registerButtons(key, containerEl) {
+  if (!ui[key]) ui[key] = {};
+  ui[key].buttons = containerEl;
+  ui[key].updateButtons = (idx) => {
+    containerEl.querySelectorAll('button').forEach((b, k) =>
+      b.classList.toggle('active', k === idx));
+  };
+}
+function registerCheckbox(key, el) {
+  if (!ui[key]) ui[key] = {};
+  ui[key].checkbox = el;
+  ui[key].updateCheckbox = (v) => { el.checked = !!v; };
+}
+function registerEgRedraw(key, fn) {
+  if (!ui[key]) ui[key] = {};
+  ui[key].redrawEg = fn;
+}
+
+// ── Send helpers ──
+function sendCC(cc, val) {
+  if (!midiOut) return;
+  midiOut.send([0xB0 | channel, cc, Math.min(127, Math.max(0, val))]);
+}
+function sendSysex(addrHi, addrMid, addrLo, data) {
+  if (!midiOut) return;
+  midiOut.send([...SYSEX_HEADER, addrHi, addrMid, addrLo, data, SYSEX_END]);
+}
+function sendCommonParam(offset, value) {
+  sendSysex(ADDR.COMMON[0], ADDR.COMMON[1], offset, value);
+}
+function sendOpParam(opIndex, offset, value) {
+  const addr = ADDR.OP(opIndex);
+  sendSysex(addr[0], addr[1], offset, value);
+}
+
+// ── Request patch dump from DX ──
+function requestPatchDump() {
+  if (!midiOut) return;
+  // Dump request: F0 43 2n 7F 1C 05 0E 0F 00 F7 (header block triggers full voice dump)
+  const devNum = 0x20 | channel;
+  midiOut.send([0xF0, 0x43, devNum, 0x7F, 0x1C, 0x05, 0x0E, 0x0F, 0x00, 0xF7]);
+}
+
+// ── MIDI Input Handling ──
+let activityTimeout = null;
+function flashMidiDot() {
+  const dot = document.getElementById('midiDot');
+  dot.classList.add('receiving');
+  clearTimeout(activityTimeout);
+  activityTimeout = setTimeout(() => dot.classList.remove('receiving'), 150);
+}
+
+let sysexBurstCount = 0;
+let sysexBurstTimer = null;
+
+function handleMidiMessage(evt) {
+  const data = evt.data;
+  if (!data || data.length === 0) return;
+
+  // SysEx
+  if (data[0] === 0xF0) {
+    handleSysex(data);
+    return;
+  }
+
+  const status = data[0] & 0xF0;
+  const msgCh = data[0] & 0x0F;
+
+  // Log all non-SysEx for debugging
+  console.log(`[DX IN] status=0x${status.toString(16)} ch=${msgCh} data=[${Array.from(data).map(b => '0x'+b.toString(16)).join(',')}]`);
+
+  // CC
+  if (status === 0xB0) {
+    flashMidiDot();
+    const cc = data[1];
+    const val = data[2];
+    handleIncomingCC(cc, val);
+  }
+
+  // Program Change — bank/voice changed on hardware
+  if (status === 0xC0) {
+    flashMidiDot();
+    const pgm = data[1];
+    console.log(`[DX] Program Change → ${pgm}, requesting dump...`);
+    setTimeout(() => {
+      dumpBuffer = [];
+      requestPatchDump();
+    }, 200);
+  }
+}
+
+function handleIncomingCC(cc, val) {
+  const mapping = CC_REVERSE[cc];
+  if (!mapping) return;
+
+  if (mapping.type === 'algorithm') {
+    // CC 80: 0-127 maps to algorithm 0-11
+    const algo = Math.round(val * 11 / 127);
+    state.algorithm = algo;
+    const entry = ui['algorithm'];
+    if (entry && entry.updateButtons) entry.updateButtons(algo);
+    return;
+  }
+
+  if (mapping.type === 'op') {
+    const { op: opIdx, param } = mapping;
+    const opState = state.ops[opIdx];
+    const stateKey = ccParamToStateKey(param);
+    if (!stateKey) return;
+
+    // Special handling for discrete params
+    if (param === 'FEEDBACK_TYPE') {
+      const fbType = val < 43 ? 0 : val < 85 ? 1 : 2;
+      opState[stateKey] = fbType;
+      const entry = ui[`op.${opIdx}.feedbackType`];
+      if (entry && entry.updateButtons) entry.updateButtons(fbType);
+      return;
+    }
+    if (param === 'FREQ_MODE') {
+      const mode = val >= 64 ? 1 : 0;
+      opState[stateKey] = mode;
+      const entry = ui[`op.${opIdx}.freqMode`];
+      if (entry && entry.updateButtons) entry.updateButtons(mode);
+      return;
+    }
+
+    opState[stateKey] = val;
+    const entry = ui[`op.${opIdx}.${stateKey}`];
+    if (entry && entry.updateSlider) entry.updateSlider(val);
+  }
+}
+
+function ccParamToStateKey(param) {
+  const map = {
+    OUTPUT_LEVEL: 'outputLevel',
+    FEEDBACK_LEVEL: 'feedbackLevel',
+    FEEDBACK_TYPE: 'feedbackType',
+    FREQ_MODE: 'freqMode',
+    FREQ_COARSE: 'freqCoarse',
+    FREQ_FINE: 'freqFine',
+  };
+  return map[param];
+}
+
+// ── SysEx Handling ──
+// Incoming SysEx can be:
+// 1. Parameter change: F0 43 10 7F 1C 05 [hi] [mid] [lo] [data] F7
+// 2. Bulk dump: F0 43 00 [sizeHi] [sizeLo] 7F 1C 05 [hi] [mid] [lo] [data...] [checksum] F7
+
+function handleSysex(data) {
+  if (data.length < 4 || data[1] !== 0x43) return; // Not Yamaha
+  flashMidiDot();
+
+  const msgType = (data[2] & 0xF0) >> 4;
+  console.log(`[DX SysEx] type=${msgType} len=${data.length} header=[${Array.from(data.slice(0,10)).map(b => '0x'+b.toString(16)).join(',')}]`);
+
+  if (msgType === 1) {
+    // Parameter change — track burst for bank-change detection
+    sysexBurstCount++;
+    clearTimeout(sysexBurstTimer);
+    sysexBurstTimer = setTimeout(() => {
+      if (sysexBurstCount > 10) {
+        console.log(`[DX] Detected param burst (${sysexBurstCount} msgs) — likely bank change, requesting full dump`);
+        dumpBuffer = [];
+        requestPatchDump();
+      }
+      sysexBurstCount = 0;
+    }, 300);
+    handleSysexParamChange(data);
+  } else if (msgType === 0) {
+    // Bulk dump
+    handleBulkDump(data);
+  }
+}
+
+function handleSysexParamChange(data) {
+  // F0 43 1n 7F 1C 05 [hi] [mid] [lo] [val] F7
+  if (data.length < 11) return;
+  if (data[3] !== 0x7F || data[4] !== 0x1C || data[5] !== 0x05) return;
+
+  const hi = data[6], mid = data[7], lo = data[8], val = data[9];
+
+  // Voice Common param?
+  if (hi === 0x30 && mid === 0x00) {
+    applyCommonParam(lo, val);
+    return;
+  }
+
+  // Operator param?
+  if (hi === 0x31 && mid >= 0 && mid <= 3) {
+    applyOpParam(mid, lo, val);
+  }
+}
+
+function applyCommonParam(offset, val) {
+  switch (offset) {
+    case COMMON.ALGORITHM:
+      state.algorithm = val;
+      if (ui['algorithm']) ui['algorithm'].updateButtons(val);
+      break;
+    case COMMON.LFO_WAVE:
+      state.lfo.wave = val;
+      if (ui['lfo.wave']) ui['lfo.wave'].updateButtons(val);
+      break;
+    case COMMON.LFO_SPEED:
+      state.lfo.speed = val;
+      if (ui['lfo.speed']) ui['lfo.speed'].updateSlider(val);
+      break;
+    case COMMON.LFO_DELAY:
+      state.lfo.delay = val;
+      if (ui['lfo.delay']) ui['lfo.delay'].updateSlider(val);
+      break;
+    case COMMON.LFO_PMD:
+      state.lfo.pmd = val;
+      if (ui['lfo.pmd']) ui['lfo.pmd'].updateSlider(val);
+      break;
+    case COMMON.TRANSPOSE:
+      state.global.transpose = val;
+      if (ui['global.transpose']) ui['global.transpose'].updateSlider(val);
+      break;
+    case COMMON.PART_MODE:
+      state.global.partMode = val;
+      if (ui['global.partMode']) ui['global.partMode'].updateButtons(val);
+      break;
+    case COMMON.PORTAMENTO:
+      state.global.portamento = val;
+      if (ui['global.portamento']) ui['global.portamento'].updateSlider(val);
+      break;
+    case COMMON.PB_RANGE:
+      state.global.pbRange = val;
+      if (ui['global.pbRange']) ui['global.pbRange'].updateSlider(val);
+      break;
+    case COMMON.PITCH_EG_R1: state.pitchEg.r1 = val; updatePitchEgUI(); break;
+    case COMMON.PITCH_EG_R2: state.pitchEg.r2 = val; updatePitchEgUI(); break;
+    case COMMON.PITCH_EG_R3: state.pitchEg.r3 = val; updatePitchEgUI(); break;
+    case COMMON.PITCH_EG_R4: state.pitchEg.r4 = val; updatePitchEgUI(); break;
+    case COMMON.PITCH_EG_L1: state.pitchEg.l1 = val; updatePitchEgUI(); break;
+    case COMMON.PITCH_EG_L2: state.pitchEg.l2 = val; updatePitchEgUI(); break;
+    case COMMON.PITCH_EG_L3: state.pitchEg.l3 = val; updatePitchEgUI(); break;
+    case COMMON.PITCH_EG_L4: state.pitchEg.l4 = val; updatePitchEgUI(); break;
+  }
+}
+
+function updatePitchEgUI() {
+  const keys = ['r1','r2','r3','r4','l1','l2','l3','l4'];
+  keys.forEach(k => {
+    const entry = ui[`pitchEg.${k}`];
+    if (entry && entry.updateSlider) entry.updateSlider(state.pitchEg[k]);
+  });
+  if (ui['pitchEg'] && ui['pitchEg'].redrawEg) ui['pitchEg'].redrawEg();
+}
+
+const OP_OFFSET_TO_STATE = {
+  [OP_PARAM.ENABLE]: 'enable',
+  [OP_PARAM.EG_R1]: 'egR1', [OP_PARAM.EG_R2]: 'egR2',
+  [OP_PARAM.EG_R3]: 'egR3', [OP_PARAM.EG_R4]: 'egR4',
+  [OP_PARAM.EG_L1]: 'egL1', [OP_PARAM.EG_L2]: 'egL2',
+  [OP_PARAM.EG_L3]: 'egL3', [OP_PARAM.EG_L4]: 'egL4',
+  [OP_PARAM.KEY_VEL_SENS]: 'keyVelSens',
+  [OP_PARAM.OUTPUT_LEVEL]: 'outputLevel',
+  [OP_PARAM.FEEDBACK_LEVEL]: 'feedbackLevel',
+  [OP_PARAM.FEEDBACK_TYPE]: 'feedbackType',
+  [OP_PARAM.FREQ_MODE]: 'freqMode',
+  [OP_PARAM.FREQ_COARSE]: 'freqCoarse',
+  [OP_PARAM.FREQ_FINE]: 'freqFine',
+  [OP_PARAM.DETUNE]: 'detune',
+  [OP_PARAM.AMP_MOD_SENS]: 'ampModSens',
+  [OP_PARAM.LFO_PITCH_MOD]: 'lfoPitchMod',
+  [OP_PARAM.LFO_AMP_MOD]: 'lfoAmpMod',
+};
+
+function applyOpParam(opIdx, offset, val) {
+  const stateKey = OP_OFFSET_TO_STATE[offset];
+  if (!stateKey) return;
+
+  state.ops[opIdx][stateKey] = val;
+  const uiKey = `op.${opIdx}.${stateKey}`;
+  const entry = ui[uiKey];
+
+  if (stateKey === 'enable' && entry && entry.updateCheckbox) {
+    entry.updateCheckbox(val);
+  } else if ((stateKey === 'feedbackType' || stateKey === 'freqMode') && entry && entry.updateButtons) {
+    entry.updateButtons(val);
+  } else if (entry && entry.updateSlider) {
+    entry.updateSlider(val);
+  }
+
+  // Redraw EG canvas if EG param changed
+  if (stateKey.startsWith('eg')) {
+    const egEntry = ui[`op.${opIdx}.eg`];
+    if (egEntry && egEntry.redrawEg) egEntry.redrawEg();
+  }
+}
+
+// ── Bulk Dump Parsing ──
+// Full voice dump = 7 sysex blocks: header, common, op1-4, footer
+// Each block: F0 43 0n [sizeHi] [sizeLo] 7F 1C [modelId] [addrHi] [addrMid] [addrLo] [data...] [checksum] F7
+
+let dumpBuffer = [];
+let dumpExpecting = false;
+
+function handleBulkDump(data) {
+  // Accumulate blocks
+  if (data.length < 10) return;
+  if (data[3] !== 0x7F && data[4] !== 0x7F) {
+    // Might be size bytes — check data[5] or data[3]
+  }
+
+  dumpBuffer.push(Array.from(data));
+
+  // A full voice dump is 7 blocks. Parse when we have what looks like a complete set.
+  // Try to parse each block as it arrives.
+  parseDumpBlock(data);
+}
+
+function parseDumpBlock(data) {
+  // Format: F0 43 0n 7F 1C [sizeH] [sizeL] 05 [addrH] [addrM] [addrL] [data...] [checksum] F7
+  if (data.length < 12) return;
+  if ((data[2] & 0xF0) !== 0x00) return; // Not a bulk dump
+  if (data[3] !== 0x7F || data[4] !== 0x1C) return; // Not reface group
+
+  const addrHi = data[8];
+  const addrMid = data[9];
+  const addrLo = data[10];
+  const payload = data.slice(11, data.length - 2); // strip checksum and F7
+
+  if (addrHi === 0x30 && addrMid === 0x00 && addrLo === 0x00) {
+    // Voice Common block — payload offset 0 = first common param
+    // Common data starts at byte offset 0x00 within payload
+    // But the voice common data has a specific layout from voiceparams.py
+    // The "data offset" within the block is 20 bytes from block start
+    // But in SysEx, the payload after the address IS the data
+    parseCommonDump(payload);
+  }
+
+  if (addrHi === 0x31 && addrMid >= 0 && addrMid <= 3 && addrLo === 0x00) {
+    // Operator block
+    parseOpDump(addrMid, payload);
+  }
+}
+
+function parseCommonDump(payload) {
+  if (payload.length < 29) return; // Need at least through pitch EG
+
+  // Map payload offsets to common params
+  // From voiceparams.py: offsets 0x0C onward within the voice common data
+  // But the voice common block data starts with voice_name (10 bytes at 0x00)
+  // then padding, then params at their defined offsets
+  const offsets = [
+    [COMMON.TRANSPOSE, 'transpose', 'global'],
+    [COMMON.PART_MODE, 'partMode', 'global'],
+    [COMMON.PORTAMENTO, 'portamento', 'global'],
+    [COMMON.PB_RANGE, 'pbRange', 'global'],
+    [COMMON.ALGORITHM, 'algorithm', 'algorithm'],
+    [COMMON.LFO_WAVE, 'wave', 'lfo'],
+    [COMMON.LFO_SPEED, 'speed', 'lfo'],
+    [COMMON.LFO_DELAY, 'delay', 'lfo'],
+    [COMMON.LFO_PMD, 'pmd', 'lfo'],
+    [COMMON.PITCH_EG_R1, 'r1', 'pitchEg'],
+    [COMMON.PITCH_EG_R2, 'r2', 'pitchEg'],
+    [COMMON.PITCH_EG_R3, 'r3', 'pitchEg'],
+    [COMMON.PITCH_EG_R4, 'r4', 'pitchEg'],
+    [COMMON.PITCH_EG_L1, 'l1', 'pitchEg'],
+    [COMMON.PITCH_EG_L2, 'l2', 'pitchEg'],
+    [COMMON.PITCH_EG_L3, 'l3', 'pitchEg'],
+    [COMMON.PITCH_EG_L4, 'l4', 'pitchEg'],
+  ];
+
+  for (const [offset, key, section] of offsets) {
+    if (offset >= payload.length) continue;
+    const val = payload[offset];
+    if (section === 'algorithm') {
+      applyCommonParam(offset, val);
+    } else {
+      applyCommonParam(offset, val);
+    }
+  }
+
+  console.log('[DX Sync] Common block parsed');
+}
+
+function parseOpDump(opIdx, payload) {
+  // Each param at its offset within the operator data
+  for (const [offset, stateKey] of Object.entries(OP_OFFSET_TO_STATE)) {
+    const off = parseInt(offset);
+    if (off >= payload.length) continue;
+    applyOpParam(opIdx, off, payload[off]);
+  }
+  console.log(`[DX Sync] Operator ${opIdx + 1} parsed`);
+}
+
+// ── MIDI Setup ──
+async function initMidi() {
+  const dot = document.getElementById('midiDot');
+  const label = document.getElementById('midiLabel');
+  try {
+    midiAccess = await navigator.requestMIDIAccess({ sysex: true });
+    populatePorts();
+    midiAccess.onstatechange = populatePorts;
+    dot.className = 'midi-dot connected';
+    label.textContent = 'MIDI Ready';
+  } catch (e) {
+    dot.className = 'midi-dot error';
+    label.textContent = 'MIDI Error';
+    console.error('MIDI access denied:', e);
+  }
+}
+
+function populatePorts() {
+  // Outputs
+  const outSel = document.getElementById('midiOutput');
+  const prevOut = outSel.value;
+  outSel.innerHTML = '<option value="">Output...</option>';
+  for (const [id, port] of midiAccess.outputs) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = port.name;
+    if (port.name.toLowerCase().includes('reface')) opt.selected = true;
+    outSel.appendChild(opt);
+  }
+  if (outSel.value) midiOut = midiAccess.outputs.get(outSel.value);
+  else if (prevOut) outSel.value = prevOut;
+
+  // Inputs
+  const inSel = document.getElementById('midiInput');
+  const prevIn = inSel.value;
+  inSel.innerHTML = '<option value="">Input...</option>';
+  for (const [id, port] of midiAccess.inputs) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = port.name;
+    if (port.name.toLowerCase().includes('reface')) opt.selected = true;
+    inSel.appendChild(opt);
+  }
+  if (inSel.value) connectInput(inSel.value);
+  else if (prevIn) inSel.value = prevIn;
+}
+
+function connectInput(portId) {
+  // Disconnect previous
+  if (midiIn) midiIn.onmidimessage = null;
+  if (!portId) { midiIn = null; return; }
+  midiIn = midiAccess.inputs.get(portId);
+  if (midiIn) {
+    midiIn.onmidimessage = handleMidiMessage;
+    console.log('[DX] Listening on:', midiIn.name);
+  }
+}
+
+document.getElementById('midiOutput').addEventListener('change', (e) => {
+  midiOut = e.target.value ? midiAccess.outputs.get(e.target.value) : null;
+});
+document.getElementById('midiInput').addEventListener('change', (e) => {
+  connectInput(e.target.value);
+});
+document.getElementById('midiChannel').addEventListener('change', (e) => {
+  channel = parseInt(e.target.value);
+});
+document.getElementById('syncBtn').addEventListener('click', () => {
+  dumpBuffer = [];
+  requestPatchDump();
+  console.log('[DX] Patch dump requested');
+});
+
+// ── State ──
+const state = {
+  algorithm: 0,
+  ops: Array.from({ length: 4 }, () => ({
+    enable: 1,
+    outputLevel: 100, feedbackLevel: 0, feedbackType: 0,
+    freqMode: 0, freqCoarse: 16, freqFine: 0,
+    egR1: 99, egR2: 99, egR3: 99, egR4: 99,
+    egL1: 99, egL2: 99, egL3: 99, egL4: 0,
+    detune: 7, kscBp: 60,
+    kscLDepth: 0, kscRDepth: 0, kscLCurve: 0, kscRCurve: 0,
+    ampModSens: 0, keyVelSens: 64, lfoPitchMod: 0, lfoAmpMod: 0,
+  })),
+  pitchEg: { r1: 99, r2: 99, r3: 99, r4: 99, l1: 64, l2: 64, l3: 64, l4: 64 },
+  lfo: { wave: 0, speed: 0, delay: 0, pmd: 0 },
+  global: { transpose: 64, partMode: 0, portamento: 0, pbRange: 66 },
+};
+
+// ── Algorithm Grid ──
+function buildAlgoGrid() {
+  const grid = document.getElementById('algoGrid');
+  for (let i = 0; i < 12; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'algo-btn' + (i === state.algorithm ? ' active' : '');
+    btn.textContent = i + 1;
+    btn.addEventListener('click', () => {
+      state.algorithm = i;
+      sendCC(80, Math.round(i * (127 / 11)));
+      sendCommonParam(COMMON.ALGORITHM, i);
+      grid.querySelectorAll('.algo-btn').forEach((b, j) =>
+        b.classList.toggle('active', j === i));
+    });
+    grid.appendChild(btn);
+  }
+  registerButtons('algorithm', grid);
+}
+
+// ── UI Builders ──
+function makeSlider(regKey, label, value, min, max, onChange) {
+  const row = document.createElement('div');
+  row.className = 'control-row';
+  const lbl = document.createElement('span');
+  lbl.className = 'control-label';
+  lbl.textContent = label;
+  const slider = document.createElement('input');
+  slider.type = 'range'; slider.min = min; slider.max = max; slider.value = value;
+  const val = document.createElement('span');
+  val.className = 'control-value';
+  val.textContent = value;
+  slider.addEventListener('input', () => {
+    val.textContent = slider.value;
+    onChange(parseInt(slider.value));
+  });
+  row.append(lbl, slider, val);
+  if (regKey) registerSlider(regKey, slider, val);
+  return row;
+}
+
+function makeDivider() {
+  const d = document.createElement('div');
+  d.className = 'section-divider';
+  return d;
+}
+
+function buildOpPanels() {
+  const grid = document.getElementById('opsGrid');
+  for (let i = 0; i < 4; i++) {
+    const op = state.ops[i];
+    const panel = document.createElement('div');
+    panel.className = 'op-panel';
+    panel.dataset.op = i + 1;
+
+    // Header
+    const header = document.createElement('div');
+    header.className = 'op-header';
+    const label = document.createElement('span');
+    label.className = 'op-label';
+    label.textContent = `OP ${i + 1}`;
+    const enable = document.createElement('input');
+    enable.type = 'checkbox';
+    enable.className = 'op-enable';
+    enable.checked = op.enable;
+    enable.addEventListener('change', () => {
+      op.enable = enable.checked ? 1 : 0;
+      sendOpParam(i, OP_PARAM.ENABLE, op.enable);
+    });
+    header.append(label, enable);
+    panel.appendChild(header);
+    registerCheckbox(`op.${i}.enable`, enable);
+
+    // Level (CC)
+    panel.appendChild(makeSlider(`op.${i}.outputLevel`, 'LVL', op.outputLevel, 0, 127, (v) => {
+      op.outputLevel = v; sendCC(OP_CC.OUTPUT_LEVEL[i], v);
+    }));
+
+    // Feedback Level (CC)
+    panel.appendChild(makeSlider(`op.${i}.feedbackLevel`, 'FB', op.feedbackLevel, 0, 127, (v) => {
+      op.feedbackLevel = v; sendCC(OP_CC.FEEDBACK_LEVEL[i], v);
+    }));
+
+    // Feedback Type
+    const fbRow = document.createElement('div');
+    fbRow.className = 'control-row';
+    const fbLabel = document.createElement('span');
+    fbLabel.className = 'control-label'; fbLabel.textContent = 'FBT';
+    const fbBtns = document.createElement('div');
+    fbBtns.className = 'fb-type-btns';
+    ['Saw', 'Sin', 'Sqr'].forEach((name, j) => {
+      const btn = document.createElement('button');
+      btn.className = 'fb-type-btn' + (j === op.feedbackType ? ' active' : '');
+      btn.textContent = name;
+      btn.addEventListener('click', () => {
+        op.feedbackType = j;
+        sendCC(OP_CC.FEEDBACK_TYPE[i], Math.round(j * 63));
+        fbBtns.querySelectorAll('.fb-type-btn').forEach((b, k) => b.classList.toggle('active', k === j));
+      });
+      fbBtns.appendChild(btn);
+    });
+    fbRow.append(fbLabel, fbBtns);
+    panel.appendChild(fbRow);
+    registerButtons(`op.${i}.feedbackType`, fbBtns);
+
+    panel.appendChild(makeDivider());
+
+    // Freq Mode
+    const fmRow = document.createElement('div');
+    fmRow.className = 'control-row';
+    const fmLabel = document.createElement('span');
+    fmLabel.className = 'control-label'; fmLabel.textContent = 'FRQ';
+    const fmBtns = document.createElement('div');
+    fmBtns.className = 'freq-mode-btns';
+    ['Ratio', 'Fixed'].forEach((name, j) => {
+      const btn = document.createElement('button');
+      btn.className = 'freq-mode-btn' + (j === op.freqMode ? ' active' : '');
+      btn.textContent = name;
+      btn.addEventListener('click', () => {
+        op.freqMode = j;
+        sendCC(OP_CC.FREQ_MODE[i], j * 127);
+        fmBtns.querySelectorAll('.freq-mode-btn').forEach((b, k) => b.classList.toggle('active', k === j));
+      });
+      fmBtns.appendChild(btn);
+    });
+    fmRow.append(fmLabel, fmBtns);
+    panel.appendChild(fmRow);
+    registerButtons(`op.${i}.freqMode`, fmBtns);
+
+    // Freq Coarse / Fine / Detune
+    panel.appendChild(makeSlider(`op.${i}.freqCoarse`, 'CRS', op.freqCoarse, 0, 31, (v) => {
+      op.freqCoarse = v; sendCC(OP_CC.FREQ_COARSE[i], v);
+    }));
+    panel.appendChild(makeSlider(`op.${i}.freqFine`, 'FIN', op.freqFine, 0, 99, (v) => {
+      op.freqFine = v; sendCC(OP_CC.FREQ_FINE[i], v);
+    }));
+    panel.appendChild(makeSlider(`op.${i}.detune`, 'DET', op.detune, 0, 14, (v) => {
+      op.detune = v; sendOpParam(i, OP_PARAM.DETUNE, v);
+    }));
+
+    panel.appendChild(makeDivider());
+
+    // Velocity Sensitivity
+    panel.appendChild(makeSlider(`op.${i}.keyVelSens`, 'VEL', op.keyVelSens, 0, 127, (v) => {
+      op.keyVelSens = v; sendOpParam(i, OP_PARAM.KEY_VEL_SENS, v);
+    }));
+
+    panel.appendChild(makeDivider());
+
+    // EG section
+    const egDiv = document.createElement('div');
+    egDiv.className = 'eg-section';
+    const canvasWrap = document.createElement('div');
+    canvasWrap.className = 'eg-canvas-wrap';
+    const canvas = document.createElement('canvas');
+    canvas.width = 200; canvas.height = 100;
+    canvasWrap.appendChild(canvas);
+    egDiv.appendChild(canvasWrap);
+
+    const rateKeys = ['egR1','egR2','egR3','egR4'];
+    const levelKeys = ['egL1','egL2','egL3','egL4'];
+    const rateOffsets = [OP_PARAM.EG_R1, OP_PARAM.EG_R2, OP_PARAM.EG_R3, OP_PARAM.EG_R4];
+    const levelOffsets = [OP_PARAM.EG_L1, OP_PARAM.EG_L2, OP_PARAM.EG_L3, OP_PARAM.EG_L4];
+
+    const opIdx = i; // capture for closure
+    const egHandle = makeEgInteractive(canvas, op, rateKeys, levelKeys, (nodeIdx) => {
+      // Called on drag — send MIDI and update sliders
+      sendOpParam(opIdx, rateOffsets[nodeIdx], op[rateKeys[nodeIdx]]);
+      sendOpParam(opIdx, levelOffsets[nodeIdx], op[levelKeys[nodeIdx]]);
+      // Update corresponding sliders
+      const rEntry = ui[`op.${opIdx}.${rateKeys[nodeIdx]}`];
+      if (rEntry && rEntry.updateSlider) rEntry.updateSlider(op[rateKeys[nodeIdx]]);
+      const lEntry = ui[`op.${opIdx}.${levelKeys[nodeIdx]}`];
+      if (lEntry && lEntry.updateSlider) lEntry.updateSlider(op[levelKeys[nodeIdx]]);
+    });
+    registerEgRedraw(`op.${i}.eg`, egHandle.redraw);
+
+    const egParams = [
+      ['R1', 'egR1', OP_PARAM.EG_R1], ['R2', 'egR2', OP_PARAM.EG_R2],
+      ['R3', 'egR3', OP_PARAM.EG_R3], ['R4', 'egR4', OP_PARAM.EG_R4],
+      ['L1', 'egL1', OP_PARAM.EG_L1], ['L2', 'egL2', OP_PARAM.EG_L2],
+      ['L3', 'egL3', OP_PARAM.EG_L3], ['L4', 'egL4', OP_PARAM.EG_L4],
+    ];
+    egParams.forEach(([name, key, offset]) => {
+      egDiv.appendChild(makeSlider(`op.${i}.${key}`, name, op[key], 0, 127, (v) => {
+        op[key] = v; sendOpParam(i, offset, v); egHandle.redraw();
+      }));
+    });
+
+    panel.appendChild(egDiv);
+    grid.appendChild(panel);
+  }
+}
+
+// ── EG Envelope Drawing + Draggable Nodes ──
+const NODE_RADIUS = 6;
+const NODE_HIT_RADIUS = 14;
+
+function getEgNodePositions(canvas, params) {
+  const w = canvas.width, h = canvas.height;
+  const pad = 8;
+  const usableW = w - pad * 2, usableH = h - pad * 2;
+  const rates = [params.egR1, params.egR2, params.egR3, params.egR4];
+  const levels = [params.egL1, params.egL2, params.egL3, params.egL4];
+  const totalTime = rates.reduce((s, r) => s + (128 - r), 0);
+  const positions = [];
+  let x = pad;
+  for (let j = 0; j < 4; j++) {
+    const segW = totalTime > 0 ? ((128 - rates[j]) / totalTime) * usableW : usableW / 4;
+    x += segW;
+    const y = h - pad - (levels[j] / 127) * usableH;
+    positions.push({ x, y, idx: j });
+  }
+  return { positions, pad, usableW, usableH, rates, levels, totalTime };
+}
+
+function drawEgEnvelope(canvas, params, hoveredNode) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Grid lines
+  ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 1;
+  for (let y = 0; y < h; y += 20) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+
+  const { positions, pad } = getEgNodePositions(canvas, params);
+
+  // Line
+  ctx.beginPath();
+  ctx.moveTo(pad, h - pad);
+  for (const p of positions) ctx.lineTo(p.x, p.y);
+  ctx.strokeStyle = '#e06020'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  // Fill under curve
+  ctx.lineTo(positions[3].x, h - pad);
+  ctx.lineTo(pad, h - pad);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(224, 96, 32, 0.06)';
+  ctx.fill();
+
+  // Nodes
+  for (let j = 0; j < 4; j++) {
+    const p = positions[j];
+    const isHovered = hoveredNode === j;
+    const r = isHovered ? NODE_RADIUS + 3 : NODE_RADIUS;
+
+    // Glow
+    if (isHovered) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r + 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(224, 96, 32, 0.25)';
+      ctx.fill();
+    }
+
+    // Ring
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = isHovered ? '#ff8040' : '#e06020';
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = isHovered ? 2 : 1;
+    ctx.stroke();
+
+    // Label
+    ctx.fillStyle = '#666';
+    ctx.font = '9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${j + 1}`, p.x, p.y - r - 4);
+  }
+}
+
+// ── EG Drag Interaction ──
+// Register: { canvas, params (state obj), rateKeys, levelKeys, onUpdate(idx, rateVal, levelVal) }
+const egInteractions = [];
+
+function makeEgInteractive(canvas, paramsObj, rateKeys, levelKeys, onUpdate) {
+  const entry = { canvas, paramsObj, rateKeys, levelKeys, onUpdate, hoveredNode: -1, dragNode: -1 };
+  egInteractions.push(entry);
+
+  // Resize canvas to container
+  const resizeCanvas = () => {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+    drawEgEnvelope(canvas, makeEgParams(entry), entry.hoveredNode);
+  };
+  new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+  requestAnimationFrame(resizeCanvas);
+
+  function makeEgParams(e) {
+    return {
+      egR1: e.paramsObj[e.rateKeys[0]], egR2: e.paramsObj[e.rateKeys[1]],
+      egR3: e.paramsObj[e.rateKeys[2]], egR4: e.paramsObj[e.rateKeys[3]],
+      egL1: e.paramsObj[e.levelKeys[0]], egL2: e.paramsObj[e.levelKeys[1]],
+      egL3: e.paramsObj[e.levelKeys[2]], egL4: e.paramsObj[e.levelKeys[3]],
+    };
+  }
+
+  function getMousePos(evt) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (evt.clientX - rect.left) * (canvas.width / rect.width),
+      y: (evt.clientY - rect.top) * (canvas.height / rect.height),
+    };
+  }
+
+  function hitTestNode(mx, my) {
+    const egP = makeEgParams(entry);
+    const { positions } = getEgNodePositions(canvas, egP);
+    for (let j = 0; j < 4; j++) {
+      const dx = mx - positions[j].x, dy = my - positions[j].y;
+      if (Math.sqrt(dx * dx + dy * dy) < NODE_HIT_RADIUS) return j;
+    }
+    return -1;
+  }
+
+  function redraw() {
+    drawEgEnvelope(canvas, makeEgParams(entry), entry.hoveredNode);
+  }
+
+  canvas.addEventListener('mousemove', (evt) => {
+    const { x, y } = getMousePos(evt);
+
+    if (entry.dragNode >= 0) {
+      // Dragging — map y to level, x to rate
+      const pad = 8;
+      const usableH = canvas.height - pad * 2;
+      const usableW = canvas.width - pad * 2;
+
+      // Level from y
+      const level = Math.round(Math.max(0, Math.min(127, ((canvas.height - pad - y) / usableH) * 127)));
+      entry.paramsObj[entry.levelKeys[entry.dragNode]] = level;
+
+      // Rate from x: we need to figure out the segment width this node owns
+      // Node x = pad + sum of segment widths up to this node
+      // Segment width for node j = ((128 - rate[j]) / totalTime) * usableW
+      // We solve for rate[j] given desired x position
+      const egP = makeEgParams(entry);
+      const rates = [egP.egR1, egP.egR2, egP.egR3, egP.egR4];
+      const idx = entry.dragNode;
+
+      // Find x of previous node
+      let prevX = pad;
+      const tempTotalTime = rates.reduce((s, r) => s + (128 - r), 0);
+      for (let k = 0; k < idx; k++) {
+        prevX += tempTotalTime > 0 ? ((128 - rates[k]) / tempTotalTime) * usableW : usableW / 4;
+      }
+
+      // Desired segment width for this node
+      const desiredSegW = Math.max(4, x - prevX);
+
+      // Approximate: segment_w / usableW ≈ (128-rate) / totalTime
+      // We want to adjust rate[idx] so its segment_w matches desiredSegW
+      // while keeping other rates fixed
+      // totalTime_others = totalTime - (128 - rates[idx])
+      // new_totalTime = totalTime_others + new_seg_time
+      // desiredSegW / usableW = new_seg_time / new_totalTime
+      // Let S = totalTime_others, T = new_seg_time
+      // desiredSegW / usableW = T / (S + T)
+      // desiredSegW * (S + T) = T * usableW
+      // desiredSegW * S = T * (usableW - desiredSegW)
+      // T = desiredSegW * S / (usableW - desiredSegW)
+      const S = rates.reduce((s, r, k) => k === idx ? s : s + (128 - r), 0);
+      const denom = usableW - desiredSegW;
+      if (denom > 1) {
+        const T = (desiredSegW * S) / denom;
+        const newRate = Math.round(Math.max(0, Math.min(127, 128 - T)));
+        entry.paramsObj[entry.rateKeys[idx]] = newRate;
+      }
+
+      entry.onUpdate(entry.dragNode);
+      redraw();
+      return;
+    }
+
+    // Hover detection
+    const node = hitTestNode(x, y);
+    if (node !== entry.hoveredNode) {
+      entry.hoveredNode = node;
+      canvas.style.cursor = node >= 0 ? 'grab' : 'default';
+      redraw();
+    }
+  });
+
+  canvas.addEventListener('mousedown', (evt) => {
+    const { x, y } = getMousePos(evt);
+    const node = hitTestNode(x, y);
+    if (node >= 0) {
+      entry.dragNode = node;
+      entry.hoveredNode = node;
+      canvas.style.cursor = 'grabbing';
+      evt.preventDefault();
+    }
+  });
+
+  const endDrag = () => {
+    if (entry.dragNode >= 0) {
+      entry.dragNode = -1;
+      canvas.style.cursor = entry.hoveredNode >= 0 ? 'grab' : 'default';
+    }
+  };
+  canvas.addEventListener('mouseup', endDrag);
+  canvas.addEventListener('mouseleave', () => {
+    endDrag();
+    if (entry.hoveredNode >= 0) {
+      entry.hoveredNode = -1;
+      redraw();
+    }
+  });
+
+  // Touch support
+  canvas.addEventListener('touchstart', (evt) => {
+    const touch = evt.touches[0];
+    const { x, y } = getMousePos(touch);
+    const node = hitTestNode(x, y);
+    if (node >= 0) {
+      entry.dragNode = node;
+      entry.hoveredNode = node;
+      evt.preventDefault();
+    }
+  }, { passive: false });
+  canvas.addEventListener('touchmove', (evt) => {
+    if (entry.dragNode < 0) return;
+    evt.preventDefault();
+    const touch = evt.touches[0];
+    const fakeEvt = { clientX: touch.clientX, clientY: touch.clientY };
+    const { x, y } = getMousePos(fakeEvt);
+    const pad = 8;
+    const usableH = canvas.height - pad * 2;
+    const usableW = canvas.width - pad * 2;
+
+    const level = Math.round(Math.max(0, Math.min(127, ((canvas.height - pad - y) / usableH) * 127)));
+    entry.paramsObj[entry.levelKeys[entry.dragNode]] = level;
+
+    const egP = makeEgParams(entry);
+    const rates = [egP.egR1, egP.egR2, egP.egR3, egP.egR4];
+    const idx = entry.dragNode;
+    let prevX = pad;
+    const tempTotalTime = rates.reduce((s, r) => s + (128 - r), 0);
+    for (let k = 0; k < idx; k++) {
+      prevX += tempTotalTime > 0 ? ((128 - rates[k]) / tempTotalTime) * usableW : usableW / 4;
+    }
+    const desiredSegW = Math.max(4, x - prevX);
+    const S = rates.reduce((s, r, k) => k === idx ? s : s + (128 - r), 0);
+    const denom = usableW - desiredSegW;
+    if (denom > 1) {
+      const T = (desiredSegW * S) / denom;
+      const newRate = Math.round(Math.max(0, Math.min(127, 128 - T)));
+      entry.paramsObj[entry.rateKeys[idx]] = newRate;
+    }
+
+    entry.onUpdate(entry.dragNode);
+    redraw();
+  }, { passive: false });
+  canvas.addEventListener('touchend', endDrag);
+
+  return { redraw };
+}
+
+// ── Pitch EG ──
+function buildPitchEg() {
+  const container = document.getElementById('pitchEgControls');
+  const canvas = document.getElementById('pitchEgCanvas');
+  canvas.width = 200; canvas.height = 100;
+
+  const pRateKeys = ['r1','r2','r3','r4'];
+  const pLevelKeys = ['l1','l2','l3','l4'];
+  const pRateOffsets = [COMMON.PITCH_EG_R1, COMMON.PITCH_EG_R2, COMMON.PITCH_EG_R3, COMMON.PITCH_EG_R4];
+  const pLevelOffsets = [COMMON.PITCH_EG_L1, COMMON.PITCH_EG_L2, COMMON.PITCH_EG_L3, COMMON.PITCH_EG_L4];
+
+  const pitchEgHandle = makeEgInteractive(canvas, state.pitchEg, pRateKeys, pLevelKeys, (nodeIdx) => {
+    sendCommonParam(pRateOffsets[nodeIdx], state.pitchEg[pRateKeys[nodeIdx]]);
+    sendCommonParam(pLevelOffsets[nodeIdx], state.pitchEg[pLevelKeys[nodeIdx]]);
+    const rEntry = ui[`pitchEg.${pRateKeys[nodeIdx]}`];
+    if (rEntry && rEntry.updateSlider) rEntry.updateSlider(state.pitchEg[pRateKeys[nodeIdx]]);
+    const lEntry = ui[`pitchEg.${pLevelKeys[nodeIdx]}`];
+    if (lEntry && lEntry.updateSlider) lEntry.updateSlider(state.pitchEg[pLevelKeys[nodeIdx]]);
+  });
+  registerEgRedraw('pitchEg', pitchEgHandle.redraw);
+
+  const params = [
+    ['R1', 'r1', COMMON.PITCH_EG_R1], ['R2', 'r2', COMMON.PITCH_EG_R2],
+    ['R3', 'r3', COMMON.PITCH_EG_R3], ['R4', 'r4', COMMON.PITCH_EG_R4],
+    ['L1', 'l1', COMMON.PITCH_EG_L1], ['L2', 'l2', COMMON.PITCH_EG_L2],
+    ['L3', 'l3', COMMON.PITCH_EG_L3], ['L4', 'l4', COMMON.PITCH_EG_L4],
+  ];
+  params.forEach(([name, key, offset]) => {
+    container.appendChild(makeSlider(`pitchEg.${key}`, name, state.pitchEg[key], 0, 127, (v) => {
+      state.pitchEg[key] = v; sendCommonParam(offset, v); pitchEgHandle.redraw();
+    }));
+  });
+}
+
+// ── LFO ──
+function buildLfo() {
+  const waveBtns = document.getElementById('lfoWaveBtns');
+  const container = document.getElementById('lfoControls');
+
+  const waves = ['Sin', 'Tri', 'Saw+', 'Saw-', 'Sqr', 'S&H8', 'S&H'];
+  waves.forEach((name, j) => {
+    const btn = document.createElement('button');
+    btn.className = 'lfo-wave-btn' + (j === state.lfo.wave ? ' active' : '');
+    btn.textContent = name;
+    btn.addEventListener('click', () => {
+      state.lfo.wave = j;
+      sendCommonParam(COMMON.LFO_WAVE, j);
+      waveBtns.querySelectorAll('.lfo-wave-btn').forEach((b, k) => b.classList.toggle('active', k === j));
+    });
+    waveBtns.appendChild(btn);
+  });
+  registerButtons('lfo.wave', waveBtns);
+
+  container.appendChild(makeSlider('lfo.speed', 'SPD', state.lfo.speed, 0, 127, (v) => {
+    state.lfo.speed = v; sendCommonParam(COMMON.LFO_SPEED, v);
+  }));
+  container.appendChild(makeSlider('lfo.delay', 'DLY', state.lfo.delay, 0, 127, (v) => {
+    state.lfo.delay = v; sendCommonParam(COMMON.LFO_DELAY, v);
+  }));
+  container.appendChild(makeSlider('lfo.pmd', 'PMD', state.lfo.pmd, 0, 127, (v) => {
+    state.lfo.pmd = v; sendCommonParam(COMMON.LFO_PMD, v);
+  }));
+}
+
+// ── Global ──
+function buildGlobal() {
+  const container = document.getElementById('globalControls');
+
+  container.appendChild(makeSlider('global.transpose', 'TRN', state.global.transpose, 40, 88, (v) => {
+    state.global.transpose = v; sendCommonParam(COMMON.TRANSPOSE, v);
+  }));
+  container.appendChild(makeSlider('global.portamento', 'PRT', state.global.portamento, 0, 127, (v) => {
+    state.global.portamento = v; sendCommonParam(COMMON.PORTAMENTO, v);
+  }));
+  container.appendChild(makeSlider('global.pbRange', 'PBR', state.global.pbRange, 40, 88, (v) => {
+    state.global.pbRange = v; sendCommonParam(COMMON.PB_RANGE, v);
+  }));
+
+  const pmRow = document.createElement('div');
+  pmRow.className = 'control-row';
+  const pmLabel = document.createElement('span');
+  pmLabel.className = 'control-label'; pmLabel.textContent = 'MODE';
+  const pmBtns = document.createElement('div');
+  pmBtns.className = 'freq-mode-btns';
+  ['Poly', 'Mono', 'Leg'].forEach((name, j) => {
+    const btn = document.createElement('button');
+    btn.className = 'freq-mode-btn' + (j === state.global.partMode ? ' active' : '');
+    btn.textContent = name;
+    btn.addEventListener('click', () => {
+      state.global.partMode = j;
+      sendCommonParam(COMMON.PART_MODE, j);
+      pmBtns.querySelectorAll('.freq-mode-btn').forEach((b, k) => b.classList.toggle('active', k === j));
+    });
+    pmBtns.appendChild(btn);
+  });
+  pmRow.append(pmLabel, pmBtns);
+  container.appendChild(pmRow);
+  registerButtons('global.partMode', pmBtns);
+}
+
+// ── Init ──
+buildAlgoGrid();
+buildOpPanels();
+buildPitchEg();
+buildLfo();
+buildGlobal();
+initMidi();
+</script>
+</body>
+</html>
